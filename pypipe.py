@@ -247,106 +247,31 @@ class Viewer:
 
 
 def parse_all_codes(args):
-    code_trees = []
-    for name in ("codes", "pre_codes", "post_codes", "loop_heads", "filters"):
-        if name in args:
-            code = '\n'.join(extend_codes(getattr(args, name) or []))
-        try:
-            tree = ast.parse(code)
-            code_trees.append(tree)
-        except SyntaxError:
-            pass
-    return code_trees
+    pass
 
 
 def check_field_variables_in_code(args):
-    pattern = re.compile(r'^f\d+$')
-    for tree in args.all_code_trees:
-        for node in ast.walk(tree):
-            if isinstance(node, ast.Name) and pattern.match(node.id):
-                return True
-    return False
+    pass
 
 
 def check_wrapping_is_need(args):
-    codes = extend_codes(args.codes)
-    if not codes:
-        return True
-    try:
-        tree = ast.parse(codes[-1])
-    except SyntaxError:
-        return True
-    if not isinstance(tree.body[0], ast.Expr):
-        return False
-    if not isinstance(tree.body[0].value, ast.Call):
-        return True
-    if not isinstance(tree.body[0].value.func, ast.Name):
-        return True
-    return tree.body[0].value.func.id not in ('print', '_print')
+    pass
 
 
 def is_colored(args):
-    if args.color == 'always':
-        return True
-    elif args.color == 'never':
-        return False
-    if environ.get('PYPIPE_VIEW_COLORED', 'true').lower() == 'false':
-        return False
-    return sys.stdout.isatty()
+    pass
 
 
 def paging_enabled(args):
-    if args.output:
-        return False
-    if not sys.stdout.isatty():
-        return False
-    if args.paging is not None:
-        return args.paging
-    return environ.get('PYPIPE_PAGER_ENABLED', 'true').lower() == 'true'
+    pass
 
 
 def select_pager(args):
-    pager = environ.get('PYPIPE_PAGER') or environ.get('PAGER') or 'less'
-    if args.print:
-        pager = environ.get('PYPIPE_PRINT_PAGER') or pager
-    elif args.view:
-        pager = environ.get('PYPIPE_VIEW_PAGER') or pager
-    if pager.split()[0] == 'less':
-        pager = pager + ' ' + environ.get('PYPIPE_LESS_OPTS', ' -R -F')
-    return pager
+    pass
 
 
 def enable_pager(args):
-    pager = select_pager(args)
-    if shutil.which(pager.split()[0]) is None:
-        return False
-    proc = None
-    stdout_save = sys.stdout
-    stat = {"is_exiting": False}
-
-    def on_exit():
-        pass
-
-    def sighandler(signum, frame):
-        # When entering only "ppp" without using a pipe, pypipe continues
-        # to wait for standard input and does not exit. In such cases,
-        # you may want to terminate it with Ctrl-C. However, if Ctrl-C
-        # is accepted while pypipe is waiting for he termination of the
-        # pager in the on_exit, the terminal display may be corrupted.
-        # Therefore, make Ctrl-C acceptable until just before the processing
-        # reaches on_exit, and ignore it if it hasn't reached on_exit yet.
-        pass
-
-    proc = subprocess.Popen(
-        pager.split(),
-        stdin=subprocess.PIPE,
-        universal_newlines=True,
-        start_new_session=True,
-    )
-    sys.stdout = proc.stdin
-    atexit.register(on_exit)
-    signal.signal(signal.SIGINT, sighandler)
-    return True
+    pass
 
 
 def indent(code, level=1):
@@ -366,13 +291,7 @@ def exec_code(code, args):
 
 
 def extend_codes(codes, comment=None):
-    not_empty_codes = []
-    if comment:
-        not_empty_codes.append(f"# {comment}")
-    if codes:
-        for _codes in codes:
-            not_empty_codes.extend(c.rstrip() for c in _codes.split("\n") if c.rstrip())
-    return not_empty_codes
+    pass
 
 
 def is_json_needed(args):
