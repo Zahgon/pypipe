@@ -325,14 +325,7 @@ def enable_pager(args):
     stat = {"is_exiting": False}
 
     def on_exit():
-        stat["is_exiting"] = True
-        if proc:
-            try:
-                proc.stdin.close()
-                proc.wait()
-            except (BrokenPipeError, KeyboardInterrupt):
-                pass
-        sys.stdout = stdout_save
+        pass
 
     def sighandler(signum, frame):
         # When entering only "ppp" without using a pipe, pypipe continues
@@ -342,8 +335,7 @@ def enable_pager(args):
         # pager in the on_exit, the terminal display may be corrupted.
         # Therefore, make Ctrl-C acceptable until just before the processing
         # reaches on_exit, and ignore it if it hasn't reached on_exit yet.
-        if not stat["is_exiting"]:
-            exit()
+        pass
 
     proc = subprocess.Popen(
         pager.split(),
@@ -358,51 +350,19 @@ def enable_pager(args):
 
 
 def indent(code, level=1):
-    return INDENT * level + code
+    pass
 
 
 def format_code(code, remove_comments=False, remove_abbrevs=False):
-    code = code.strip("\n")
-    if remove_comments:
-        code = "\n".join(
-            line for line in code.split("\n")
-            if not line.strip().startswith("#")
-        )
-    if remove_abbrevs:
-        code = "\n".join(
-            line for line in code.split("\n")
-            if not line.endswith("# ABBREV")
-        )
-    return code
+    pass
 
 
 def _exec_code(code, args):
-    if args.output or args.print:
-        code = format_code(
-            code,
-            remove_comments=args.no_comments,
-            remove_abbrevs=args.no_abbrevs,
-        )
-    if args.output:
-        with open(args.output, "w") as outfile:
-            print('#!/usr/bin/env python', file=outfile)
-            print(code, file=outfile)
-        chmod(args.output, 0o755)
-    elif args.print:
-        print(code)
-    else:
-        _globals = {
-            '__name__': '__exec__',
-            '__builtins__': globals()['__builtins__']
-        }
-        exec(compile(code, '<string>', 'exec'), _globals)
+    pass
 
 
 def exec_code(code, args):
-    try:
-        _exec_code(code, args)
-    except (BrokenPipeError, KeyboardInterrupt):
-        exit(0)
+    pass
 
 
 def extend_codes(codes, comment=None):
@@ -416,91 +376,20 @@ def extend_codes(codes, comment=None):
 
 
 def is_json_needed(args):
-    return ("json" in args and args.json or
-            args.output_format in ("json", "j") or
-            "field_type" in args and "j" in list(args.field_type.values()))
+    pass
 
 
 def get_imports(args):
-    imports = set()
-    imports.add("sys")
-    imports.add("from functools import partial")
-    if args.view:
-        imports.add("from pprint import pformat")
-        imports.add("from unicodedata import east_asian_width")
-    if is_json_needed(args):
-        imports.add("json")
-    if args.convert:
-        imports.update({"re", "json"})
-    if args.counter:
-        imports.add("from collections import Counter")
-    # REC
-    if args.command == "rec":
-        if args.regex or (args.delimiter != r'\t' and len(args.delimiter) > 1):
-            imports.add("re")
-    # CSV
-    if args.command == "csv":
-        imports.add("csv")
-    # FILE
-    if args.command == "file":
-        imports.add("gzip")
-        imports.add("from pathlib import Path")
-    return imports
+    pass
 
 
 def get_auto_imports(args):
 
-    def _trace(node):
-        """
-        e.g.) math.sqrt(num) -> True, ['math', 'sqrt']
-        e.g.) urllib.parse.urlparse(url) -> True, ['urllib', 'parse', 'urlparse']
-        e.g.) datetime.datetime.now().isoformat() -> False, ['datetime', 'datetime', 'now']
-        """
-        if isinstance(node, ast.Attribute):
-            chained, ls = _trace(node.value)
-            if chained:
-                ls.append(node.attr)
-            return chained, ls
-        elif isinstance(node, ast.Subscript):
-            _, ls = _trace(node.value)
-            return False, ls
-        elif isinstance(node, ast.Call):
-            _, ls = _trace(node.func)
-            return False, ls
-        else:
-            return (True, [node.id]) if isinstance(node, ast.Name) else (False, [])
-
-    def _retrieve(tree):
-        ret = []
-        for node in ast.iter_child_nodes(tree):
-            if isinstance(node, ast.Attribute):
-                _, ls = _trace(node)
-                ret.append(ls[:-1])
-            else:
-                ret.extend(_retrieve(node))
-        return ret
-
-    def _extract_module(tree):
-        candidates = set()
-        for ls in _retrieve(tree):
-            for i in range(len(ls), 0, -1):
-                modulename = ".".join(ls[:i])
-                try:
-                    if importlib.util.find_spec(modulename) is not None:
-                        candidates.add(modulename)
-                        break
-                except (ModuleNotFoundError, AttributeError):
-                    continue
-        return candidates
-
-    modules = set()
-    for tree in args.all_code_trees:
-        modules.update(_extract_module(tree))
-    return modules
+    pass
 
 
 def get_optional_imports(args):
-    return  {i for i in args.import_codes or []}
+    pass
 
 
 def gen_import(args):
@@ -508,288 +397,66 @@ def gen_import(args):
     # For example, if we want to use orjson and specify `import orjson as json`,
     # this import statement needs to be added after the import statement
     # `import json` added by pypipe.
-    imports_opt = get_optional_imports(args)
-    imports = (get_imports(args) | get_auto_imports(args)) - imports_opt
-    codes = ["# IMPORT"]
-    for i in list(imports) + list(imports_opt):
-        if i.startswith('import ') or i.startswith('from '):
-            codes.append(i)
-        else:
-            codes.append(f"import {i}")
-    return "\n".join(codes)
+    pass
 
 
 def gen_pre(args):
-    codes = ["# PRE"]
-    codes.append(r'_p = partial(print, sep="\t")  # ABBREV')
-    codes.append(r'I, S, B, L, D, SET = 0, "", False, [], {}, set()  # ABBREV')
-    if args.view:
-        codes.append(VIEW_TMPL)
-        codes.append(rf"viewer = Viewer(colored={args.colored})")
-        codes.append(r"view = viewer.view")
-    if args.convert:
-        codes.append(CONVERT_FUNC)
-    codes.append(FORMAT_PRINT_FUNC[args.output_format].format(sep=args.output_delimiter))
-    if args.counter:
-        codes.append(r"counter = Counter()")
-        codes.append(r"c = counter  #ABBREV")
-    if args.pre_codes:
-        codes.extend(extend_codes(args.pre_codes))
-    return "\n".join(codes)
+    pass
 
 
 def gen_post(args):
-    if args.post_codes:
-        return "\n".join(extend_codes(args.post_codes, "POST"))
-    codes = ["# POST"]
-    if args.counter:
-        codes.append(COUNTER_POST)
-    return "\n".join(codes)
+    pass
 
 
 def gen_main(args, default_code, wrapper, level=1):
-    codes = extend_codes(args.codes, "MAIN")
-    if len(codes) == 1:
-        codes.append(default_code)  # set default code
-    if not args.no_wrapping:
-        spaces = ""
-        for c in codes[-1]:
-            if c != " ":
-                break
-            spaces += c
-        if args.counter:
-            codes[-1] = spaces + r"counter[{}] += 1".format(codes[-1].lstrip())
-        else:
-            codes[-1] = spaces + wrapper.format(codes[-1].lstrip())
-    return "\n".join(indent(c, level=level) for c in codes)
+    pass
 
 
 def gen_loop_filter(args, level=1):
-    filters = ["# LOOP FILTER"]
-    if args.filters:
-        for f in args.filters:
-            if not f.strip():
-                continue
-            filters.append('if not ({}): continue'.format(f.strip()))
-    return "\n".join(indent(c, level=level) for c in filters)
+    pass
 
 
 def gen_loop_head_rec_csv(args):
-    loop_head_codes = ["# LOOP HEAD"]
-    if args.convert:
-        loop_head_codes.append("rec = [_convert(v) for v in rec]")
-    if args.field_type:
-        # ex) if len(rec) > 16 and rec[16]: rec[16] = int(rec[16])
-        for f, t in args.field_type.items():
-            loop_head_codes.append(
-                "if len(rec) > {0} and rec[{0}]: rec[{0}] = {1}".format(
-                    f - 1, FIELD_TYPE_TMPL[t].format(f"rec[{f-1}]"))
-            )
-    if args.field_length is not None:
-        if args.field_length == 0:
-            # define field variables dinamically
-            loop_head_codes.append(r"_locals.update({f'f{j+1}': rec[j] for j in range(len(rec))})")
-        else:
-            # ex) f1, f2, f3, f4 = r[:4]
-            loop_head_codes.append("{} = {}".format(
-                ", ".join(f"f{i+1}" for i in range(args.field_length)),
-                f"r[:{args.field_length}]",
-            ))
-    if args.header:
-        loop_head_codes.append("dic = dict(zip(header, rec))")
-        loop_head_codes.append("d = dic # ABBREV")
-
-    loop_head_codes.extend(extend_codes(args.loop_heads))
-    return "\n".join(indent(c) for c in loop_head_codes)
+    pass
 
 
 def line_handler(args):
 
-    def gen_loop_head():
-        loop_head_codes = ["# LOOP HEAD"]
-        if args.convert:
-            loop_head_codes.append("l = line = _convert(line)")
-        if args.json:
-            loop_head_codes.append('dic = json.loads(line)')
-            loop_head_codes.append('d = dic  #ABBREV')
-        loop_head_codes.extend(extend_codes(args.loop_heads))
-        return "\n".join(indent(c) for c in loop_head_codes)
-
-    wrapper = r"view({})" if args.view else r"_print({})"
-    code = TEMPLATE_LINE.format(
-        imp=gen_import(args),
-        pre=gen_pre(args),
-        loop_head=gen_loop_head(),
-        loop_filter=gen_loop_filter(args),
-        main=gen_main(args, "line", wrapper),
-        post=gen_post(args),
-    )
-    exec_code(code, args)
+    pass
 
 
 def rec_handler(args):
-    is_regex_delimiter = args.delimiter != r'\t' and len(args.delimiter) > 1
-    if args.regex is not None:
-        re_compile = rf"pattern = re.compile(r'{args.regex}')"
-        parse_header = r"header = pattern.findall(next(sys.stdin).rstrip('\r\n'))" if args.header else ""
-        parse_line = r"rec = pattern.findall(line)"
-    elif is_regex_delimiter:
-        re_compile = rf"pattern = re.compile(r'{args.delimiter}')"
-        parse_header = r"header = pattern.split(next(sys.stdin).rstrip('\r\n'))" if args.header else ""
-        parse_line = r"rec = pattern.split(line)"
-    else:
-        re_compile = ""
-        parse_header = rf"header = next(sys.stdin).rstrip('\r\n').split('{args.delimiter}')" if args.header else ""
-        parse_line = rf"rec = line.split('{args.delimiter}')"
-
-    locals = "_locals = locals()" if args.field_length is not None and args.field_length == 0 else ""
-    wrapper = r"_print({})"
-    if args.view:
-        wrapper = r"view({}, headers=header)" if args.header else r"view({})"
-    code = TEMPLATE_REC.format(
-        imp=gen_import(args),
-        prepre='\n'.join(extend_codes([re_compile, parse_header, locals])),
-        pre=gen_pre(args),
-        parse_line=parse_line,
-        loop_head=gen_loop_head_rec_csv(args),
-        loop_filter=gen_loop_filter(args),
-        main=gen_main(args, "rec", wrapper),
-        post=gen_post(args),
-    )
-    exec_code(code, args)
+    pass
 
 
 def csv_handler(args):
-    output_delimiter = args.output_delimiter or args.delimiter
-    csv_reader_opts = [("delimiter", f"'{args.delimiter}'")]
-    csv_writer_opts = [("delimiter", f"'{output_delimiter}'")]
-    if args.csv_opts:
-        csv_reader_opts.extend(args.csv_opts)
-        csv_writer_opts.extend(args.csv_opts)
-    reader_opts = ", ".join(f'{k}={v}' for k, v in csv_reader_opts)
-    writer_opts = ", ".join(f'{k}={v}' for k, v in csv_writer_opts)
-    parse_header = "header = next(reader)" if args.header else ""
-
-    locals = "_locals = locals()" if args.field_length is not None and args.field_length == 0 else ""
-    wrapper = r"_write({}, writer=writer)"
-    if args.view:
-        wrapper = r"view({}, headers=header)" if args.header else r"view({})"
-    code = TEMPLATE_CSV.format(
-        imp=gen_import(args),
-        reader_opts=reader_opts,
-        writer_opts=writer_opts,
-        prepre='\n'.join(extend_codes([parse_header, locals])),
-        pre=gen_pre(args),
-        loop_head=gen_loop_head_rec_csv(args),
-        loop_filter=gen_loop_filter(args),
-        main=gen_main(args, "rec", wrapper),
-        post=gen_post(args),
-    )
-    exec_code(code, args)
+    pass
 
 
 def text_handler(args):
 
-    def gen_pre_main():
-        codes = []
-        if args.convert:
-            codes.append("text = _convert(text)")
-        if args.json:
-            codes.append("dic = json.loads(text)")
-            codes.append('d = dic  #ABBREV')
-        return "\n".join(codes)
-
-    wrapper = r"view({})" if args.view else r"_print({})"
-    code = TEMPLATE_TEXT.format(
-        imp=gen_import(args),
-        pre=gen_pre(args),
-        pre_main=gen_pre_main(),
-        main=gen_main(args, "text", wrapper, level=0),
-        post=gen_post(args),
-    )
-    exec_code(code, args)
+    pass
 
 
 def file_handler(args):
 
-    def gen_loop_head():
-        loop_head_codes = extend_codes(args.loop_heads, "LOOP HEAD")
-        if args.convert:
-            loop_head_codes.append("text = _convert(text)")
-        if args.json:
-            loop_head_codes.append("dic = json.loads(text)")
-        return "\n".join(indent(c, 2) for c in loop_head_codes)
-
-    wrapper = r"view({})" if args.view else r"_print({})"
-    code = TEMPLATE_FILE.format(
-        imp=gen_import(args),
-        pre=gen_pre(args),
-        mode=args.mode,
-        loop_head=gen_loop_head(),
-        loop_filter=gen_loop_filter(args, 2),
-        main=gen_main(args, "text", wrapper, level=2),
-        post=gen_post(args),
-    )
-    exec_code(code, args)
+    pass
 
 
 def load_custom_command(name):
-    from os import environ
-    from pathlib import Path
-    custom_path = Path(environ.get("PYPIPE_CUSTOM", '~/.config/pypipe/pypipe_custom.py'))
-    _globals = {
-        '__name__': '__exec__',
-        '__builtins__': globals()['__builtins__']
-    }
-    # load custom configuration from the user custom file
-    with open(custom_path.expanduser()) as f:
-        exec(f.read(), _globals)
-    custom_mode = _globals["custom_command"]
-    return custom_mode[name]
+    pass
 
 
 def custom_handler(args):
-    config = load_custom_command(args.name)
-    template = config["template"]
-    code_indent = config.get("code_indent", 0)
-    wrapper = config.get("wrapper")
-    default_code = config.get("default_code")
-    opt_configs = config.get("options", {})
-
-    def gen_loop_head():
-        loop_head_codes = extend_codes(args.loop_heads, "LOOP HEAD")
-        return "\n".join(indent(c, code_indent) for c in loop_head_codes)
-
-    wrapper = r"view({})" if args.view else wrapper
-    params = {
-        "imp": gen_import(args),
-        "pre": gen_pre(args),
-        "loop_head": gen_loop_head(),
-        "loop_filter": gen_loop_filter(args, code_indent),
-        "main": gen_main(args, default_code, wrapper, level=code_indent),
-        "post": gen_post(args),
-    }
-    opts = {k: v  for k, v in args.opts}
-    opt_params = {
-        k: opts.get(k) or opt_configs[k].get("default")
-        for k in opt_configs
-    }
-    params.update(opt_params)
-    code = template.format(**params)
-    exec_code(code, args)
+    pass
 
 
 def main(argv=sys.argv[1:]):
     def key_value(s):
-        kv = s.split("=", 1)
-        return kv[0], kv[1]
+        pass
 
     def field_type(s):
-        ret = {}
-        for ft in s.split(","):
-            f, t = ft.split(":", 1)
-            ret[int(f)] = t
-        return ret
+        pass
 
     parser = argparse.ArgumentParser(
         description='Python PiPe command line tool')
